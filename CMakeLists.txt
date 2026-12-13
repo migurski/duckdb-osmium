@@ -21,6 +21,11 @@ find_package(EXPAT REQUIRED)
 # Threading (required by libosmium for parallel PBF block decompression)
 find_package(Threads REQUIRED)
 
+# LMDB and Cap'n Proto (required for .osmx format support)
+find_library(LMDB_LIBRARY lmdb REQUIRED)
+find_library(CAPNP_LIBRARY capnp REQUIRED)
+find_library(KJ_LIBRARY kj REQUIRED)
+
 set(EXTENSION_SOURCES
     src/osmium_extension.cpp)
 
@@ -32,7 +37,7 @@ foreach(EXT_TARGET ${EXTENSION_NAME} ${LOADABLE_EXTENSION_NAME})
     target_include_directories(${EXT_TARGET} SYSTEM PRIVATE
         ${LIBOSMIUM_INCLUDE_DIR}
         ${PROTOZERO_INCLUDE_DIR})
-    target_link_libraries(${EXT_TARGET} ZLIB::ZLIB EXPAT::EXPAT Threads::Threads)
+    target_link_libraries(${EXT_TARGET} ZLIB::ZLIB EXPAT::EXPAT Threads::Threads ${LMDB_LIBRARY} ${CAPNP_LIBRARY} ${KJ_LIBRARY})
     # add NOMINMAX on Windows to prevent windows.h from defining macros that
     # conflict with stdlib function names.
     target_compile_definitions(${EXT_TARGET} PRIVATE $<$<PLATFORM_ID:Windows>:NOMINMAX>)

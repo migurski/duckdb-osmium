@@ -31,6 +31,9 @@
 #include <osmium/index/node_locations_map.hpp>
 #include <osmium/io/pbf_input.hpp>
 #include <osmium/io/xml_input.hpp>
+#if __has_include(<osmium/io/osmx_input.hpp>)
+#include <osmium/io/osmx_input.hpp>
+#endif
 #include <osmium/io/reader.hpp>
 #include <osmium/osm/area.hpp>
 #include <osmium/osm/node.hpp>
