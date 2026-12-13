@@ -43,6 +43,9 @@ foreach(EXT_TARGET ${EXTENSION_NAME} ${LOADABLE_EXTENSION_NAME})
     target_include_directories(${EXT_TARGET} SYSTEM PRIVATE
         ${LIBOSMIUM_INCLUDE_DIR}
         ${PROTOZERO_INCLUDE_DIR})
+    # Generated capnp headers live in src/ alongside the .c++ file
+    target_include_directories(${EXT_TARGET} PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(${EXT_TARGET} ZLIB::ZLIB EXPAT::EXPAT Threads::Threads ${LMDB_LIBRARY} ${CAPNP_LIBRARY} ${KJ_LIBRARY})
     # add NOMINMAX on Windows to prevent windows.h from defining macros that
     # conflict with stdlib function names.
