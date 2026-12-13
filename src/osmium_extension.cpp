@@ -1498,7 +1498,7 @@ static duckdb::unique_ptr<duckdb::TableRef> OsmReplacementScan(duckdb::ClientCon
                                                                duckdb::ReplacementScanInput &input,
                                                                duckdb::optional_ptr<duckdb::ReplacementScanData> data) {
 	auto table_name = duckdb::ReplacementScan::GetFullPath(input);
-	if (!duckdb::ReplacementScan::CanReplace(table_name, {"osm.pbf", "osm"})) {
+	if (!duckdb::ReplacementScan::CanReplace(table_name, {"osm.pbf", "osm", "osmx"})) {
 		return nullptr;
 	}
 
