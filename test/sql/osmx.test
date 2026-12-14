@@ -51,3 +51,62 @@ query I
 SELECT count(*) FROM 'test/data/bainbridge.osmx';
 ----
 711
+
+# Metadata: version and changeset from capnp Metadata struct
+query III
+SELECT version, changeset, uid
+FROM osmium_read('test/data/bainbridge.osmx') WHERE kind = 'node' AND id = 609981906;
+----
+8	165091216	215259
+
+query III
+SELECT version, changeset, uid
+FROM osmium_read('test/data/bainbridge.osmx') WHERE kind = 'line' AND id = 5913873;
+----
+15	125931932	12717816
+
+query III
+SELECT version, changeset, uid
+FROM osmium_read('test/data/bainbridge.osmx') WHERE kind = 'relation' AND id = 1626887;
+----
+28	177915349	18290369
+
+# Timestamp from capnp Metadata struct
+query I
+SELECT timestamp = TIMESTAMPTZ '2025-04-17 22:52:40+00'
+FROM osmium_read('test/data/bainbridge.osmx') WHERE kind = 'node' AND id = 609981906;
+----
+true
+
+query I
+SELECT timestamp = TIMESTAMPTZ '2022-09-08 08:26:46+00'
+FROM osmium_read('test/data/bainbridge.osmx') WHERE kind = 'line' AND id = 5913873;
+----
+true
+
+query I
+SELECT timestamp = TIMESTAMPTZ '2026-01-31 06:44:42+00'
+FROM osmium_read('test/data/bainbridge.osmx') WHERE kind = 'relation' AND id = 1626887;
+----
+true
+
+# Node geometry: point coordinates
+query IT
+SELECT id, ST_AsText(geometry)
+FROM osmium_read('test/data/bainbridge.osmx') WHERE kind = 'node' ORDER BY id LIMIT 1;
+----
+609981906	POINT (-122.520835 47.6247077)
+
+# Way geometry: linestring
+query IT
+SELECT id, ST_AsText(geometry)
+FROM osmium_read('test/data/bainbridge.osmx') WHERE kind = 'line' AND tags['name'] IS NOT NULL ORDER BY id LIMIT 1;
+----
+5913873	LINESTRING (-122.5210074 47.624866, -122.5208574 47.624867, -122.5208256 47.6248677, -122.5207199 47.6248686)
+
+# Relation area geometry: multipolygon
+query IT
+SELECT id, ST_AsText(geometry)
+FROM osmium_read('test/data/bainbridge.osmx') WHERE kind = 'area' AND type = 'relation';
+----
+19821512	MULTIPOLYGON (((-122.5195673 47.6253115, -122.5195671 47.6251782, -122.5195348 47.6251784, -122.5193825 47.6251782, -122.5193827 47.6253116, -122.5195673 47.6253115), (-122.5194904 47.6252202, -122.5194904 47.6252485, -122.5194461 47.6252485, -122.5194461 47.6252202, -122.5194904 47.6252202)))
