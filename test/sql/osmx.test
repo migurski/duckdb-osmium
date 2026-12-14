@@ -7,20 +7,20 @@ require osmium
 query I
 SELECT count(*) FROM osmium_read('test/data/bainbridge.osmx');
 ----
-711
+1853
 
 query TI
 SELECT kind, count(*) FROM osmium_read('test/data/bainbridge.osmx') GROUP BY kind ORDER BY kind;
 ----
 area	77
 line	304
-node	317
+node	1459
 relation	13
 
 query TI
 SELECT type, count(*) FROM osmium_read('test/data/bainbridge.osmx') GROUP BY type ORDER BY type;
 ----
-node	317
+node	1459
 relation	14
 way	380
 
@@ -30,7 +30,7 @@ SELECT kind, type, count(*) FROM osmium_read('test/data/bainbridge.osmx') GROUP 
 area	relation	1
 area	way	76
 line	way	304
-node	node	317
+node	node	1459
 relation	relation	13
 
 query IT
@@ -50,7 +50,7 @@ SELECT id, tags['name'] FROM osmium_read('test/data/bainbridge.osmx') WHERE kind
 query I
 SELECT count(*) FROM 'test/data/bainbridge.osmx';
 ----
-711
+1853
 
 # Metadata: version and changeset from capnp Metadata struct
 query III
@@ -90,12 +90,12 @@ FROM osmium_read('test/data/bainbridge.osmx') WHERE kind = 'relation' AND id = 1
 ----
 true
 
-# Node geometry: point coordinates
+# Node geometry: point coordinates (tagged node — untagged nodes are now also emitted)
 query IT
 SELECT id, ST_AsText(geometry)
 FROM osmium_read('test/data/bainbridge.osmx') WHERE kind = 'node' ORDER BY id LIMIT 1;
 ----
-609981906	POINT (-122.520835 47.6247077)
+48519283	POINT (-122.5170186 47.624839)
 
 # Way geometry: linestring
 query IT
