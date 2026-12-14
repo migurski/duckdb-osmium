@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.6.1
+
+Released 2026-12-10.
+
+- Push down weaker superset conditions for tag filters that can't be applied
+  exactly, allowing rows that can't possibly match the filter to be skipped
+  (improving performance). DuckDB still applies the original filter to the
+  returned rows in these cases, so the results are always correct.
+- Match tag predicates against an element's tags in a single pass, instead of
+  one pass per tag key.
+- Add custom `EXPLAIN` output showing the filters pushed into the scan (kinds,
+  types, IDs, tag filters, tag count).
+
+## v0.6.0
+
+Released 2026-12-01.
+
+- Add support for DuckDB v2.0.0
+- Implement predicate pushdown for type and id columns
+- Remove an unnecessary copy when constructing geometries
+- Skip reading medatata from PBF elements unless it's needed by the query
+- Don't materialize refs/ref_types/ref_roles when they aren't projected
+- Emit untagged nodes too
+- Add pushdown support for cardinality(tags) > 0 and similar predicates
+- Fix multipolygon rows omitting type tag when geometry is projected
+- Fix UB memory access when checking ways with zero nodes
+- Expand test coverage (geometry tests, large file tests, PBF format tests)
+
 ## v0.5.2
 
 Released 2026-08-14.
