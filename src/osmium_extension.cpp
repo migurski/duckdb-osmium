@@ -519,6 +519,7 @@ struct OsmBindData : public duckdb::TableFunctionData {
 	IdFilter id_filter;
 	std::vector<std::vector<TagPredicate>> tag_predicates;
 	TagCountFilter tag_count_filter;
+	bool seek_mode = false;
 
 	duckdb::unique_ptr<duckdb::FunctionData> Copy() const override {
 		auto copy = duckdb::make_uniq<OsmBindData>();
@@ -528,13 +529,15 @@ struct OsmBindData : public duckdb::TableFunctionData {
 		copy->id_filter = id_filter;
 		copy->tag_predicates = tag_predicates;
 		copy->tag_count_filter = tag_count_filter;
+		copy->seek_mode = seek_mode;
 		return copy;
 	}
 
 	bool Equals(const duckdb::FunctionData &other) const override {
 		auto &o = other.Cast<OsmBindData>();
 		return file_path == o.file_path && kind_filter == o.kind_filter && type_filter == o.type_filter &&
-		       id_filter == o.id_filter && tag_predicates == o.tag_predicates && tag_count_filter == o.tag_count_filter;
+		       id_filter == o.id_filter && tag_predicates == o.tag_predicates && tag_count_filter == o.tag_count_filter &&
+		       seek_mode == o.seek_mode;
 	}
 };
 
@@ -572,6 +575,7 @@ static void OsmSerialize(duckdb::Serializer &serializer, const duckdb::optional_
 	serializer.WriteProperty(110, "id_filter_ids", sorted_ids);
 	serializer.WriteProperty(111, "tag_count_min", bind_data.tag_count_filter.min);
 	serializer.WriteProperty(112, "tag_count_max", bind_data.tag_count_filter.max);
+	serializer.WriteProperty(113, "seek_mode", bind_data.seek_mode);
 }
 
 static duckdb::unique_ptr<duckdb::FunctionData> OsmDeserialize(duckdb::Deserializer &deserializer,
@@ -599,6 +603,7 @@ static duckdb::unique_ptr<duckdb::FunctionData> OsmDeserialize(duckdb::Deseriali
 
 	bind_data->tag_count_filter.min = deserializer.ReadProperty<uint64_t>(111, "tag_count_min");
 	bind_data->tag_count_filter.max = deserializer.ReadProperty<uint64_t>(112, "tag_count_max");
+	bind_data->seek_mode = deserializer.ReadProperty<bool>(113, "seek_mode");
 
 	return std::move(bind_data);
 }
@@ -964,6 +969,11 @@ static duckdb::unique_ptr<duckdb::FunctionData> OsmBind(duckdb::ClientContext &c
                                                         duckdb::vector<duckdb::Identifier> &names) {
 	auto bind_data = duckdb::make_uniq<OsmBindData>();
 	bind_data->file_path = input.inputs[0].GetValue<std::string>();
+
+	auto seek_it = input.named_parameters.find("seek");
+	if (seek_it != input.named_parameters.end()) {
+		bind_data->seek_mode = seek_it->second.GetValue<bool>();
+	}
 
 	names.emplace_back("kind");
 	return_types.emplace_back(duckdb::LogicalType::VARCHAR);
@@ -1689,10 +1699,11 @@ static duckdb::unique_ptr<duckdb::GlobalTableFunctionState> OsmInitGlobal(duckdb
 		entity_bits |= osmium::osm_entity_bits::relation;
 	}
 #if __has_include(<osmium/io/osmx_input.hpp>)
-	// Pass ID filter to the reader for seek-based .osmx access.
-	// Convert from unordered_set to sorted vector.
+	// In seek mode, pass the ID filter to libosmium for LMDB mdb_get() seeks.
+	// In scan mode (default), use full cursor traversal regardless of any
+	// id IN (...) predicate — filtering happens in duckdb-osmium post-scan.
 	std::vector<int64_t> id_filter_vec;
-	if (bind_data.id_filter.active) {
+	if (bind_data.seek_mode && bind_data.id_filter.active) {
 		id_filter_vec.assign(bind_data.id_filter.ids.begin(),
 		                     bind_data.id_filter.ids.end());
 	}
@@ -2018,11 +2029,15 @@ static duckdb::InsertionOrderPreservingMap<std::string> OsmToString(duckdb::Tabl
 	if (!bd.tag_count_filter.Unbounded()) {
 		result["Tag Count"] = TagCountToString(bd.tag_count_filter);
 	}
+	if (bd.seek_mode) {
+		result["Mode"] = "SEEK";
+	}
 	return result;
 }
 
 static duckdb::TableFunction GetOsmScanFunction() {
 	duckdb::TableFunction func("osmium_read", {duckdb::LogicalType::VARCHAR}, OsmScan, OsmBind, OsmInitGlobal);
+	func.GetSignature().AddKeywordOnly("seek", duckdb::LogicalType::BOOLEAN, duckdb::Value::BOOLEAN(false));
 	func.projection_pushdown = true;
 	func.pushdown_complex_filter = OsmComplexFilterPushdown;
 	func.to_string = OsmToString;
