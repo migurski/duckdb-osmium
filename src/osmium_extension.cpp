@@ -1688,7 +1688,18 @@ static duckdb::unique_ptr<duckdb::GlobalTableFunctionState> OsmInitGlobal(duckdb
 	if (emit_relations) {
 		entity_bits |= osmium::osm_entity_bits::relation;
 	}
+#if __has_include(<osmium/io/osmx_input.hpp>)
+	// Pass ID filter to the reader for seek-based .osmx access.
+	// Convert from unordered_set to sorted vector.
+	std::vector<int64_t> id_filter_vec;
+	if (bind_data.id_filter.active) {
+		id_filter_vec.assign(bind_data.id_filter.ids.begin(),
+		                     bind_data.id_filter.ids.end());
+	}
+	state->reader = std::make_unique<osmium::io::Reader>(bind_data.file_path, entity_bits, read_metadata, std::move(id_filter_vec));
+#else
 	state->reader = std::make_unique<osmium::io::Reader>(bind_data.file_path, entity_bits, read_metadata);
+#endif
 
 	return state;
 }
