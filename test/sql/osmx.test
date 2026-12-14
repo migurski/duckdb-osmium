@@ -1,5 +1,5 @@
 # name: test/sql/osmx.test
-# description: .osmx format support — same queries as basic.test against .osmx fixture
+# description: .osmx format support -- same queries as basic.test against .osmx fixture
 # group: [sql]
 
 require osmium
@@ -90,7 +90,7 @@ FROM osmium_read('test/data/bainbridge.osmx') WHERE kind = 'relation' AND id = 1
 ----
 true
 
-# Node geometry: point coordinates (tagged node — untagged nodes are now also emitted)
+# Node geometry: point coordinates (untagged nodes are now also emitted)
 query IT
 SELECT id, ST_AsText(geometry)
 FROM osmium_read('test/data/bainbridge.osmx') WHERE kind = 'node' ORDER BY id LIMIT 1;
