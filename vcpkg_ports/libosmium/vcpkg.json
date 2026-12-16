@@ -1,0 +1,18 @@
+{
+    "name": "libosmium",
+    "version": "2.20.0",
+    "port-version": 1,
+    "description": "Fork of libosmium with osmx (LMDB/OSMExpress) parser support",
+    "homepage": "https://github.com/migurski/libosmium",
+    "license": "BSL-1.0",
+    "dependencies": [
+        "boost-iterator",
+        "boost-crc",
+        "bzip2",
+        "expat",
+        "lz4",
+        "protozero",
+        "vcpkg-cmake",
+        "zlib"
+    ]
+}
